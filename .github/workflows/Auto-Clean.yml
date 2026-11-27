@@ -4,8 +4,10 @@
 name: Auto-Clean
 
 on:
+  #自动清理：每天 19:22（北京时间），只清理旧 Release 和运行记录，不再触发编译
   schedule:
-    - cron: 21 21 * * *
+    - cron: 22 11 * * *
+  #手动清理
   workflow_dispatch:
 
 permissions: write-all

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 
-name: S20L-S20P
+name: S20P
 
 on:
   schedule:
-    # Sunday 02:00 UTC = Sunday 10:00 China time.
-    - cron: "0 2 * * 0"
+    # 每月 1 日和 15 日 02:00 UTC（北京时间 10:00）各编译一次，约两周一次。
+    - cron: "0 2 1,15 * *"
   workflow_dispatch:
     inputs:
       PACKAGE:
@@ -29,7 +29,7 @@ jobs:
       WRT_NAME: S20
       WRT_SSID: S20
       WRT_WORD: 12345678
-      WRT_IP: 192.168.10.1
+      WRT_IP: 10.10.1.1
       WRT_PW: 无
       WRT_REPO: https://github.com/VIKINGYFY/immortalwrt.git
       WRT_BRANCH: owrt

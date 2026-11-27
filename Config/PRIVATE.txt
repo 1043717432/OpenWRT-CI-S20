@@ -1,0 +1,7 @@
+#S20 私有覆盖：追加在 GENERAL.txt 之后，用于关闭上游默认开启、S20 不需要的插件。
+#代理只保留 OpenClash
+CONFIG_PACKAGE_luci-app-homeproxy=n
+CONFIG_PACKAGE_luci-i18n-homeproxy-zh-cn=n
+CONFIG_PACKAGE_luci-app-passwall=n
+CONFIG_PACKAGE_luci-app-passwall2=n
+CONFIG_PACKAGE_luci-app-mosdns=n
