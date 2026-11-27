@@ -8,28 +8,11 @@
 UPDATE_PACKAGE "lucky" "gdy666/luci-app-lucky" "main"
 # eMMC 健康检测（仓库根目录即包）
 UPDATE_PACKAGE "emmc-health" "adminchenyu/eMMC-Health" "main"
-# OpenClaw AI 网关 LuCI 插件（仓库根目录即包）
-UPDATE_PACKAGE "openclaw" "10000ge10000/luci-app-openclaw" "main"
 # AdGuard Home（含核心二进制选项）、IPTV 组播、NPS 客户端：沿用 small-package
 UPDATE_PACKAGE "adguardhome" "kenzok8/small-package" "main" "pkg"
 UPDATE_PACKAGE "iptvhelper" "kenzok8/small-package" "main" "pkg"
 UPDATE_PACKAGE "nps" "kenzok8/small-package" "main" "pkg"
 UPDATE_PACKAGE "luci-app-npc" "kenzok8/small-package" "main" "pkg"
-
-# luci-app-openclaw 是纯脚本包，但其 Makefile 没有定义 Build/Compile，
-# 完整固件编译时会回落到默认规则执行 make 并报 "no makefile found"。
-OPENCLAW_MK="./package/luci-app-openclaw/Makefile"
-if [ -f "$OPENCLAW_MK" ] && ! grep -q '^define Build/Compile' "$OPENCLAW_MK"; then
-	awk '/^\$\(eval \$\(call BuildPackage/ && !done { print "define Build/Compile"; print "endef"; print ""; done = 1 } { print }' \
-		"$OPENCLAW_MK" > "$OPENCLAW_MK.tmp" && mv -f "$OPENCLAW_MK.tmp" "$OPENCLAW_MK"
-	grep -q '^define Build/Compile' "$OPENCLAW_MK" && echo "luci-app-openclaw: injected empty Build/Compile" \
-		|| { echo "luci-app-openclaw: failed to inject Build/Compile" >&2; exit 1; }
-fi
-
-# OpenClaw 依赖写成了 ABI 包名 libstdcpp6，本源码树中 Kconfig 符号为 libstdcpp，改正以免插件被静默剔除。
-if [ -f "$OPENCLAW_MK" ]; then
-	sed -i 's/+libstdcpp6/+libstdcpp/' "$OPENCLAW_MK"
-fi
 
 # eMMC-Health 依赖的 luci-js-deps 在本源码树中不存在（与 ZqinKing/wrt_release 处理一致：移除该依赖）。
 EMMC_MK="./package/eMMC-Health/Makefile"
