@@ -24,6 +24,17 @@ if [ -f "$OPENCLAW_MK" ] && ! grep -q '^define Build/Compile' "$OPENCLAW_MK"; th
 		|| { echo "luci-app-openclaw: failed to inject Build/Compile" >&2; exit 1; }
 fi
 
+# OpenClaw 依赖写成了 ABI 包名 libstdcpp6，本源码树中 Kconfig 符号为 libstdcpp，改正以免插件被静默剔除。
+if [ -f "$OPENCLAW_MK" ]; then
+	sed -i 's/+libstdcpp6/+libstdcpp/' "$OPENCLAW_MK"
+fi
+
+# eMMC-Health 依赖的 luci-js-deps 在本源码树中不存在（与 ZqinKing/wrt_release 处理一致：移除该依赖）。
+EMMC_MK="./package/eMMC-Health/Makefile"
+if [ -f "$EMMC_MK" ]; then
+	sed -i '/^[[:space:]]*DEPENDS:=/ s/[[:space:]]*+luci-js-deps//g' "$EMMC_MK"
+fi
+
 # MTK 硬件加速默认值：首次启动开启软/硬件流量卸载（HNAT/PPE）和 Wi-Fi WED 卸载。
 mkdir -p ./files/etc/uci-defaults
 cat > ./files/etc/uci-defaults/99-s20-offload <<'OFFLOAD'
