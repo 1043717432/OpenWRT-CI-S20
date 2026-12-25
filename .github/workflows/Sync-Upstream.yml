@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# 每周自动把上游 VIKINGYFY/OpenWRT-CI 的更新合并到本仓库 main。
+# 只在能干净合并时才推送；一旦有冲突就停下不推，避免破坏 S20 定制（S20 相关文件上游不会动，正常不会冲突）。
+name: Sync-Upstream
+
+on:
+  schedule:
+    # 每周一 01:00 UTC（北京时间 09:00）同步一次，赶在每月 1/15 日的 S20 编译之前
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/VIKINGYFY/OpenWRT-CI.git
+          git fetch upstream main
+          BEFORE=$(git rev-parse HEAD)
+          if git merge --no-edit --no-ff upstream/main; then
+            AFTER=$(git rev-parse HEAD)
+            if [ "$BEFORE" != "$AFTER" ]; then
+              git push origin HEAD:main
+              echo "已同步上游并推送。"
+            else
+              echo "已是最新，无需同步。"
+            fi
+          else
+            git merge --abort
+            echo "::warning::与上游存在冲突，已跳过自动合并，请手动处理。"
+            exit 0
+          fi
