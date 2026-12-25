@@ -31,3 +31,49 @@ grep -q 'wed_enable' /etc/modules.conf 2>/dev/null || echo 'options mt7915e wed_
 exit 0
 OFFLOAD
 chmod 0755 ./files/etc/uci-defaults/99-s20-offload
+
+# ── 把 Docker 版集客AC 镜像(tearsful/gecoosac, arm64) 预装进固件 ────────────────
+# 在构建机(GitHub Runner, 有 docker)上拉取 arm64 镜像存成 tar 放进 files 覆盖层，
+# 固件里就自带 /root/gecoosac.tar；首次开机由 init.d 脚本等 dockerd 起来后 load 并启动容器。
+# 全程容错：拉取失败只跳过这步，绝不让固件编译失败。
+GECOOSAC_IMAGE="tearsful/gecoosac:latest"
+GECOOSAC_TAR="./files/root/gecoosac.tar"
+if command -v docker >/dev/null 2>&1; then
+	mkdir -p ./files/root
+	if docker pull --platform linux/arm64 "$GECOOSAC_IMAGE" >/dev/null 2>&1; then
+		docker save "$GECOOSAC_IMAGE" -o "$GECOOSAC_TAR" 2>/dev/null \
+			&& echo "[PRIVATE] 已把 $GECOOSAC_IMAGE (arm64) 打包进固件: $GECOOSAC_TAR" \
+			|| echo "[PRIVATE][warn] docker save 失败，跳过 gecoosac 镜像预装"
+	else
+		echo "[PRIVATE][warn] 拉取 $GECOOSAC_IMAGE arm64 失败，跳过镜像预装(不影响固件)"
+	fi
+else
+	echo "[PRIVATE][warn] 构建机没有 docker，跳过 gecoosac 镜像预装"
+fi
+
+# 首次开机加载并启动容器(等 dockerd 就绪, 后台运行不阻塞启动; 只做一次)
+if [ -f "$GECOOSAC_TAR" ]; then
+	mkdir -p ./files/etc/init.d
+	cat > ./files/etc/init.d/gecoosac-bootstrap <<'BOOT'
+#!/bin/sh /etc/rc.common
+# 开机把预置的 Docker 版集客AC 镜像载入并启动一次(host 网络, 掉线自启)。
+START=99
+boot() {
+	( # 后台执行，别卡住系统启动
+		i=0
+		while [ ! -S /var/run/docker.sock ] && [ "$i" -lt 120 ]; do sleep 3; i=$((i+3)); done
+		[ -S /var/run/docker.sock ] || exit 0
+		if [ -f /root/gecoosac.tar ] && ! docker image inspect tearsful/gecoosac:latest >/dev/null 2>&1; then
+			docker load -i /root/gecoosac.tar >/dev/null 2>&1
+		fi
+		if ! docker ps -a --format '{{.Names}}' | grep -qx gecoosac; then
+			docker run -d --name gecoosac --network host --restart unless-stopped tearsful/gecoosac:latest >/dev/null 2>&1
+		fi
+	) &
+}
+BOOT
+	chmod 0755 ./files/etc/init.d/gecoosac-bootstrap
+	# 开机自启软链
+	mkdir -p ./files/etc/rc.d
+	ln -sf ../init.d/gecoosac-bootstrap ./files/etc/rc.d/S99gecoosac-bootstrap 2>/dev/null || true
+fi
