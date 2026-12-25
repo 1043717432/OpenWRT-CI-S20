@@ -25,7 +25,7 @@ jobs:
     uses: ./.github/workflows/WRT-CORE.yml
     with:
       WRT_CONFIG: S20-WIFI
-      WRT_THEME: aurora
+      WRT_THEME: vantage
       WRT_NAME: S20
       WRT_SSID: S20
       WRT_WORD: 12345678
